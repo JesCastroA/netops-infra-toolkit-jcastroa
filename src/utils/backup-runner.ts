@@ -1,17 +1,18 @@
-import { exec } from 'child_process';
+﻿import { execFile } from 'child_process';
 
 /**
- * Ejecuta un respaldo del directorio de datos de un servidor.
- *
- * NOTA: esta función concatena directamente parámetros de entrada dentro
- * de un comando de shell. Un análisis de seguridad de código estático
- * (SAST) debiera marcar esto como una vulnerabilidad de inyección de
- * comandos (OS Command Injection).
+ * Ejecuta un respaldo del directorio de datos de un servidor de forma segura
+ * pasando argumentos separados a execFile para evitar inyección de comandos.
  */
 export function runBackupScript(serverName: string, destinationPath: string): void {
-  const command = `tar -czf ${destinationPath}/${serverName}-backup.tar.gz /var/data/${serverName}`;
+  const safeNamePattern = /^[a-zA-Z0-9._-]+$/;
+  if (!safeNamePattern.test(serverName)) {
+    throw new Error('Nombre de servidor inválido');
+  }
 
-  exec(command, (error, stdout, stderr) => {
+  const args = ['-czf', `${destinationPath}/${serverName}-backup.tar.gz`, `/var/data/${serverName}`];
+
+  execFile('tar', args, (error, stdout) => {
     if (error) {
       console.error(`Error al respaldar ${serverName}: ${error.message}`);
       return;
